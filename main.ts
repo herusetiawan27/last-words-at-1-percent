@@ -3,7 +3,8 @@
  *
  * A phone's final words as its battery touches 1%: one line, under
  * 200 characters. The program validates the line against the bounty
- * gate (1-200 chars, single line, non-blank), writes it to
+ * gate (1-200 chars, single line, non-blank, no surrounding
+ * whitespace, terminal punctuation, no control characters), writes it to
  * /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt), then reads
  * the file back and verifies the round-trip byte for byte.
  *
@@ -36,6 +37,18 @@ function validateLine(line: string): void {
   }
   if (line.includes("\n") || line.includes("\r")) {
     throw new Error("entry must be a single line");
+  }
+  if (line !== line.trim()) {
+    throw new Error("entry line must not have leading or trailing whitespace");
+  }
+  if (!/[.!?…]$/.test(line)) {
+    throw new Error("entry line must end with terminal punctuation");
+  }
+  // No control characters: the gate reads the file as plain UTF-8 text.
+  for (const ch of line) {
+    if (ch.charCodeAt(0) < 0x20 && ch !== "\t") {
+      throw new Error("entry line must not contain control characters");
+    }
   }
 }
 
